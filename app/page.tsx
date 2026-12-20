@@ -27,6 +27,44 @@ export default function Home() {
   const [osControl, setOsControl] = useState(false);
   const [campusData, setCampusData] = useState(false);
   const [calculated, setCalculated] = useState(false);
+  const [scenarioName, setScenarioName] = useState("My Cloud Workload");
+const [saveMessage, setSaveMessage] = useState("");
+const [saving, setSaving] = useState(false);
+
+async function saveScenario() {
+  setSaving(true);
+  setSaveMessage("Saving...");
+
+  try {
+    const response = await fetch("/api/scenarios", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: scenarioName,
+        users,
+        traffic,
+        storage,
+        transfer,
+        osControl,
+        campusData,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to save scenario");
+    }
+
+    setSaveMessage(`Saved successfully! Scenario ID: ${result.id}`);
+  } catch (error) {
+    setSaveMessage(
+      error instanceof Error ? error.message : "Save failed"
+    );
+  } finally {
+    setSaving(false);
+  }
+}
 
   const trafficCurve = Array.from({ length: 24 }, (_, hour) => {
     const factor =
@@ -211,6 +249,35 @@ export default function Home() {
           >
             Analyze My Workload
           </button>
+          <div className="mt-5 rounded-xl border border-green-200 bg-green-50 p-5">
+  <h3 className="mb-3 text-lg font-bold text-green-900">
+    Save Cloud Scenario
+  </h3>
+
+  <input
+    type="text"
+    value={scenarioName}
+    onChange={(e) => setScenarioName(e.target.value)}
+    placeholder="Enter scenario name"
+    maxLength={100}
+    className="w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900"
+  />
+
+  <button
+    type="button"
+    onClick={saveScenario}
+    disabled={saving || !scenarioName.trim()}
+    className="mt-3 rounded-lg bg-green-700 px-6 py-3 text-white disabled:opacity-50"
+  >
+    {saving ? "Saving..." : "Save Scenario"}
+  </button>
+
+  {saveMessage && (
+    <p className="mt-3 text-sm text-slate-800" role="status">
+      {saveMessage}
+    </p>
+  )}
+</div>
         </section>
 
         {calculated && (
@@ -343,5 +410,6 @@ export default function Home() {
         </footer>
       </div>
     </main>
+
   );
 }
